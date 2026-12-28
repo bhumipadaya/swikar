@@ -1,0 +1,9 @@
+{% macro clock(r) %}{% set k=r.clock %}<div class="clock" role="img" aria-label="{{ k.label }}{% if k.due %}, due {{ k.due|d }}{% endif %}">{% for m in strip(r) %}<i class="{{ m }}"></i>{% endfor %}</div>{% endmacro %}
+{% macro left(k) %}{% if k.status=='paid' %}Paid in full{% elif k.due is none %}Clock paused{% elif k.days_left<0 %}{{ -k.days_left }} day{{ '' if k.days_left==-1 else 's' }} late{% elif k.days_left==0 %}Due today{% else %}{{ k.days_left }} day{{ '' if k.days_left==1 else 's' }} left{% endif %}{% endmacro %}
+{% macro fields(f,today) %}
+<div class="two"><label>Buyer<input name="buyer_name" required maxlength="200" value="{{ f.buyer_name or '' }}"></label><label>Invoice number<input name="invoice_no" required maxlength="80" value="{{ f.invoice_no or '' }}"></label>
+<label>Amount in rupees<input name="amount" required inputmode="decimal" value="{{ f.amount_text if f.amount_text is defined else f.amount or '' }}"></label><label>Delivery date<input type="date" name="delivery_date" required max="{{ today|iso }}" value="{{ f.delivery_date or '' }}"></label></div>
+<label>Credit days agreed in writing<small>Leave empty if nothing was agreed in writing. The 15-day rule then applies. The law caps credit at 45 days.</small><input name="agreed_days" type="number" min="0" max="365" value="{{ f.agreed_days if f.agreed_days is not none else '' }}"></label>
+<label>What was delivered<textarea name="items" maxlength="1000">{{ f.get('items') or '' }}</textarea></label>
+<div class="two"><label>Buyer's email<input type="email" name="buyer_email" value="{{ f.buyer_email or '' }}"></label><label>Buyer's WhatsApp number<input type="tel" name="buyer_phone" value="{{ f.buyer_phone or '' }}"></label></div>
+{% endmacro %}

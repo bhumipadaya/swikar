@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% import "_bits.html" as b with context %}{% block title %}Add delivery | Swikar{% endblock %}{% block width %}narrow{% endblock %}
+{% block body %}<h1 style="margin-bottom:20px">Add delivery</h1><form class="paper" method="post">{{ b.fields(form,today) }}<button class="btn">Add delivery</button></form>{% endblock %}

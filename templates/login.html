@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}{{ 'Create account' if new else 'Log in' }} | Swikar{% endblock %}{% block width %}narrow{% endblock %}
+{% block body %}<div class="paper"><h1 style="margin-bottom:20px">{{ 'Create account' if new else 'Log in' }}</h1><form method="post">
+{% if new %}<label>Business name<input name="business" required value="{{ form.business or '' }}"></label>{% endif %}
+<label>Email<input type="email" name="email" required autocomplete="email" value="{{ form.email or '' }}"></label>
+<label>Password{% if new %}<small>At least 8 characters</small>{% endif %}<input type="password" name="password" required {% if new %}minlength="8" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}></label>
+<button class="btn">{{ 'Create account' if new else 'Log in' }}</button></form></div>
+<p>{% if new %}Already have an account? <a href="/login">Log in</a>{% else %}New here? <a href="/signup">Create account</a>{% endif %}</p>{% endblock %}

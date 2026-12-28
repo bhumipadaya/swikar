@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block title %}Swikar: get delivery confirmed and payment dates tracked{% endblock %}
+{% block body %}<div class="hero"><div><h1>Your buyer has 45 days to pay. Swikar keeps count.</h1>
+<p>For small Indian suppliers who sell on credit. Give Claude a photo of your challan, or a messy WhatsApp chat. Swikar turns it into a record your buyer confirms, with a clock both of you can see.</p>
+<div class="row"><a class="btn" href="/signup">Create account</a><a class="btn plain" href="/login">Try the sample account</a></div></div>
+<div class="copies" aria-hidden="true"><div class="sheet big"><h2>4,000 printed cartons</h2><p class="soft">Delivered to Sharma Foods for ₹1,84,000</p>
+<div class="clock">{% for i in range(1,46) %}<i class="{% if i<=8 %}done{% endif %}{% if i==15 %} window{% endif %}{% if i==30 %} due{% endif %}"></i>{% endfor %}</div>
+<div class="key"><span>8 days since delivery</span><span>22 days until payment is due</span></div><div class="stamp" style="margin:22px 0 0"><b>Received</b>by the buyer</div></div></div></div>
+<h2 style="margin-top:30px">How it works</h2><ol class="three flow">
+<li><h3>Claude reads it</h3><p>A photo, a chat in Hindi or English, or a list. Claude finds each delivery and writes a draft.</p></li>
+<li><h3>You check it</h3><p>See Claude's reading beside the original words. Fix anything, then turn on the buyer's link.</p></li>
+<li><h3>Your buyer confirms</h3><p>They open a page, with no login, and confirm or object. The clock keeps running after you close Claude.</p></li></ol>
+<h2 style="margin-top:40px">Why buyers pay attention</h2><div class="three">
+<div><h3>15 days to object</h3><p>If a buyer doesn't object in writing within 15 days, the delivery counts as accepted.</p></div>
+<div><h3>45 days at most</h3><p>A micro or small supplier can't be made to wait longer, whatever the contract says.</p></div>
+<div><h3>Late payment costs them</h3><p>Compound interest at three times the RBI Bank Rate, and a delayed tax deduction.</p></div></div>
+<h2 style="margin-top:40px">Pricing</h2><div class="three prices">
+<div class="paper"><h3>Starter</h3><p class="price">₹0</p><p>3 open deliveries at a time</p></div>
+<div class="paper"><h3>Supplier</h3><p class="price">₹299 <small>a month</small></p><p>Unlimited deliveries, or ₹2,999 a year</p></div>
+<div class="paper"><h3>Accountant</h3><p class="price">₹9,999 <small>a year</small></p><p>For CAs looking after up to 25 suppliers</p></div></div>
+<p class="soft">Planned prices. Everything is free while we're testing. You use your own Claude plan, so there's no AI charge from us.</p>
+<div class="paper" style="margin-top:34px"><h2>Sample account</h2><p>It has made-up deliveries at every stage, and you can reset them at any time.</p><dl><dt>Email</dt><dd>{{ demo[0] }}</dd><dt>Password</dt><dd>{{ demo[1] }}</dd></dl></div>
+<footer>For suppliers registered as micro or small on Udyam. Based on sections 2(b), 15 and 16 of the MSMED Act, 2006. This isn't legal advice, and Swikar never handles your money.</footer>{% endblock %}
