@@ -1,11 +1,12 @@
 # Render reads this file and creates both parts for you.
-# For a no-cost trial, change both plans to "free" (the app then sleeps when idle).
+# Free plans: the app sleeps after 15 idle minutes and the database lasts 30 days.
+# For real customers, use "starter" for the app and "basic-256mb" for the database.
 services:
   - type: web
     name: swikar
     runtime: python
     region: singapore
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*' --no-access-log
     healthCheckPath: /healthz
@@ -21,4 +22,4 @@ services:
 databases:
   - name: swikar-db
     region: singapore
-    plan: basic-256mb
+    plan: free

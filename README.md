@@ -40,7 +40,7 @@ Photos stay in Claude. It sends Swikar only the text it read.
 2. In Render, choose **New > Blueprint** and pick the repository. It creates the app and database.
 3. Open the address Render gives you and log in with the sample account shown on the home page.
 
-`render.yaml` uses paid plans so the app doesn't sleep. Check the price Render shows before you approve it.
+`render.yaml` uses free plans. The app sleeps after 15 idle minutes, so the first visit can take about a minute. The free database lasts 30 days.
 
 ## Run it on your computer
 
