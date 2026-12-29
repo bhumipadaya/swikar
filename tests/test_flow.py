@@ -81,6 +81,11 @@ async def main():
     assert anon.get("/app/pulse").status_code == 401
     for path in ("/app/new", "/app/connect", "/app", "/app/deliveries", f"/app/invoices/{i}"):
         assert "built-in method" not in s.get(path).text, path
+    # the sample account opens with a button, and its password isn't on any page
+    d = httpx.Client(base_url=B, follow_redirects=True)
+    for path in ("/", "/login", "/signup"):
+        t = d.get(path).text; assert "try-swikar" not in t and "demo@swikar" not in t, path
+    r = d.post("/sample"); assert r.url.path == "/app" and "Konkan Cartons" in r.text
     # another account can't see it
     o = httpx.Client(base_url=B, follow_redirects=True); o.post("/signup", data=dict(email="o" + mail, password="longenough", business="Other"))
     assert "no delivery record" in o.get(f"/app/invoices/{i}").text

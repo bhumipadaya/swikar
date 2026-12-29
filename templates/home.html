@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% block title %}Swikar: see who owes you, and when they have to pay{% endblock %}
 {% block tint %}white{% endblock %}{% block body %}<div class="hero"><div><h1>See who owes you, and when they have to pay.</h1>
 <p>For small manufacturers and service businesses in India who deliver on credit. Swikar records each delivery, asks the buyer to confirm it, and counts the days to payment.</p>
-<div class="row"><form method="post" action="/login"><input type="hidden" name="email" value="{{ demo[0] }}"><input type="hidden" name="password" value="{{ demo[1] }}"><button class="btn">Open the sample account</button></form><a class="btn plain" href="/signup">Create account</a></div></div>
+<div class="row"><form method="post" action="/sample"><button class="btn">Open the sample account</button></form><a class="btn plain" href="/signup">Create account</a></div></div>
 <figure class="demo"><div class="money"><p>Buyers owe you</p><p class="total">₹3,34,450</p><div class="bar" aria-hidden="true"><i class="late" style="flex-grow:96500"></i><i class="soon" style="flex-grow:142000"></i><i class="later" style="flex-grow:37200"></i><i class="hold" style="flex-grow:58750"></i></div>
 <dl><div><dt><i class="late"></i>Overdue</dt><dd>₹96,500</dd></div><div><dt><i class="soon"></i>Due within 7 days</dt><dd>₹1,42,000</dd></div><div><dt><i class="later"></i>Due later</dt><dd>₹37,200</dd></div><div><dt><i class="hold"></i>Paused by an objection</dt><dd>₹58,750</dd></div></dl></div><figcaption>Example with made-up deliveries</figcaption></figure></div>
 
@@ -31,5 +31,4 @@
 <div class="paper"><h3>Supplier</h3><p class="price">₹299 <small>a month</small></p><p>Unlimited deliveries, or ₹2,999 a year</p></div>
 <div class="paper"><h3>Accountant</h3><p class="price">₹9,999 <small>a year</small></p><p>For CAs looking after up to 25 suppliers</p></div></div>
 <p class="soft">Planned prices. Everything is free while we're testing. You use your own Claude plan, so there's no AI charge from us.</p></section>
-<div class="paper" style="margin-top:34px"><h2>Sample account</h2><p>It has made-up deliveries at every stage, and you can reset them at any time.</p><dl><dt>Email</dt><dd>{{ demo[0] }}</dd><dt>Password</dt><dd>{{ demo[1] }}</dd></dl></div>
 <footer>The payment rules cover micro and small manufacturers and service providers who had Udyam registration before the supply. Traders aren't covered. Based on sections 2(b), 15 and 16 of the MSMED Act, 2006. This isn't legal advice, and Swikar never handles your money.</footer>{% endblock %}

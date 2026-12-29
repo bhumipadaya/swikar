@@ -11,7 +11,7 @@
 <div class="field"><label for="pw">Password{% if new %} <small>At least 8 characters</small>{% endif %}</label><span class="in">{{ pic('lock') }}<input id="pw" type="password" name="password" required {% if new %}minlength="8" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %}><button type="button" class="eye" id="reveal" aria-label="Show password" aria-pressed="false" hidden>{{ pic('eye') }}</button></span></div>
 <button class="btn go" id="go"><span>{{ 'Create account' if new else 'Log in' }}</span>{{ pic('arrow') }}</button>
 {% if not new %}<button class="btn plain" form="sample">Open the sample account</button>{% endif %}</form>
-{% if not new %}<form id="sample" method="post" action="/login"><input type="hidden" name="email" value="{{ demo[0] }}"><input type="hidden" name="password" value="{{ demo[1] }}"></form>{% endif %}</div></section>{% endblock %}
+{% if not new %}<form id="sample" method="post" action="/sample"></form>{% endif %}</div></section>{% endblock %}
 {% block script %}<script>(()=>{const p=document.getElementById("pw"),r=document.getElementById("reveal"),g=document.getElementById("go"),t=g.querySelector("span"),label=t.textContent;r.hidden=false;
 const set=show=>{p.type=show?"text":"password";r.setAttribute("aria-pressed",show)};
 r.onclick=()=>{set(p.type=="password");p.focus()};

@@ -42,7 +42,7 @@ Photos stay in Claude. It sends Swikar only the text it read.
 
 1. Create a new GitHub repository and upload everything in this folder, with `render.yaml` at the top level.
 2. In Render, choose **New > Blueprint** and pick the repository. It creates the app and database.
-3. Open the address Render gives you and log in with the sample account shown on the home page.
+3. Open the address Render gives you and choose **Open the sample account**.
 
 `render.yaml` uses free plans. The app sleeps after 15 idle minutes, so the first visit can take about a minute. The free database lasts 30 days.
 
@@ -58,7 +58,7 @@ Tests: `pip install pytest httpx`, then `pytest tests/test_rules.py`. With the a
 ## Buyers, reminders and UPI
 
 - **Deliveries** lists every delivery, with filters for the ones that need attention, are waiting, overdue or paid.
-- **Buyers** groups deliveries by buyer name, shows what each one owes and gives a printable statement.
+- **Pending payments** groups deliveries by buyer name, shows what each one owes and gives a printable statement.
 - **Remind** opens WhatsApp with a message ready. A person presses send. The history records that it was opened, since Swikar can't see whether it was sent.
 - Add a **UPI ID** in settings and buyers see a QR code with the unpaid amount. Money goes straight to the supplier, who still records the payment.
 

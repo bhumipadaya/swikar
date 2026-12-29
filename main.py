@@ -38,7 +38,6 @@ pages.env.filters |= {"rs": store.rupees, "d": store.nice, "iso": lambda d: d.is
                       "when": lambda t: f"{store.nice(store.ist(t))}, {store.ist(t):%H:%M} IST", "enc": lambda s: quote(s or "", safe="")}
 
 
-pages.env.globals["demo"] = (store.DEMO_EMAIL, store.DEMO_PASSWORD)
 # Changes whenever a design file changes, so browsers never show an old one.
 pages.env.globals["ver"] = hashlib.md5(b"".join((HERE / "static" / f).read_bytes() for f in ("style.css", "live.js"))).hexdigest()[:8]
 
@@ -105,7 +104,7 @@ def health():
 
 @web.get("/", response_class=HTMLResponse)
 def home(request: Request):
-    return go("/app") if me(request) else page(request, "home.html", demo=(store.DEMO_EMAIL, store.DEMO_PASSWORD))
+    return go("/app") if me(request) else page(request, "home.html")
 
 
 @web.get("/login", response_class=HTMLResponse)
@@ -128,6 +127,15 @@ async def login_do(request: Request):
     request.session.clear()
     request.session["id"] = i
     return go("/app/connect" if new else "/app")
+
+
+@web.post("/sample")
+def sample(request: Request):
+    """Opens the sample account without putting its password on any page."""
+    i = store.login(store.DEMO_EMAIL, store.DEMO_PASSWORD)
+    request.session.clear()
+    request.session["id"] = i
+    return go("/app")
 
 
 @web.post("/logout")
