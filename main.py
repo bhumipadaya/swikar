@@ -1,3 +1,4 @@
+import hashlib
 import os
 import secrets
 from contextlib import asynccontextmanager
@@ -57,6 +58,8 @@ def strip(r):
 
 
 pages.env.globals["strip"] = strip
+# Changes whenever a design file changes, so browsers never show an old one.
+pages.env.globals["ver"] = hashlib.md5(b"".join((HERE / "static" / f).read_bytes() for f in ("style.css", "live.js"))).hexdigest()[:8]
 
 
 def base(request):
