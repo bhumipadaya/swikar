@@ -94,3 +94,23 @@ pre.link{font-family:inherit;white-space:pre-wrap}.challan{display:block;max-wid
 .price{font-size:32px;font-weight:650;font-stretch:84%;margin:8px 0}.price small{font-size:17px;font-weight:400}
 .prices .paper p:last-child{margin:0}
 @media print{.next{border:0}}
+#toast{position:fixed;right:24px;bottom:24px;z-index:9;max-width:min(420px,calc(100vw - 48px));background:var(--ink);color:#fff;padding:14px 18px;border-left:6px solid #e39b16;overflow-wrap:anywhere}
+#toast b{margin-right:4px}#toast .btn{display:block;margin-top:10px}
+.live{margin:0;color:var(--green);font-weight:600}.live:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:currentColor;margin-right:8px}.live.off{color:var(--red)}
+.says{list-style:none;margin:0 0 10px;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}.says li{background:#eef1f9;padding:11px 14px;border-radius:14px 14px 14px 2px}
+.guide h2{margin:0}.guide>p{margin:6px 0 14px}
+@media(prefers-reduced-motion:no-preference){.fresh{animation:lit 4s ease-out}@keyframes lit{0%,35%{background:#fdeeb0}}}
+@media(max-width:820px){.says{grid-template-columns:1fr}}
+/* home */
+.point{font-size:21px;max-width:60ch}
+.proof{display:grid;grid-template-columns:1fr 1.15fr;gap:48px;align-items:center;background:#fff;border:1px solid var(--line);padding:38px;margin:34px 0}
+.proof h2{font-size:clamp(28px,4vw,38px);margin-bottom:14px}
+.cases{display:grid;grid-template-columns:repeat(20,1fr);gap:5px}.cases i{height:34px;background:var(--red)}.cases i.closed{background:var(--green)}
+.cases+.key{font-size:17px;margin-top:14px;color:var(--ink)}
+.key .c:before,.key .o:before{content:"";display:inline-block;width:12px;height:12px;margin-right:7px;background:var(--green)}.key .o:before{background:var(--red)}
+.compare td:first-child{color:var(--soft);width:30%}.compare td,.compare th{padding:12px 16px 12px 0}
+.turn{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;margin:20px 0 10px}
+.chat{background:#dfe4f4;padding:26px}.chat p{background:#fff;padding:14px 18px;border-radius:16px 16px 2px 16px;margin:12px 0 0 auto;width:fit-content}.chat p.re{background:#eef1f9;border-radius:16px 16px 16px 2px;margin-left:0}
+.turn .paper{margin:0}
+section.block{margin-top:52px}
+@media(max-width:820px){.proof,.turn{grid-template-columns:1fr;gap:26px}.proof{padding:24px 18px}.cases{gap:3px}.cases i{height:26px}}
