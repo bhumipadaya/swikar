@@ -8,4 +8,5 @@
 {% if msg %}<p class="msg" role="status">{{ msg }}</p>{% endif %}{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block body %}{% endblock %}</div></main>
 <script>document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=document.getElementById(b.dataset.copy).textContent.trim();try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1600)}catch{getSelection().selectAllChildren(document.getElementById(b.dataset.copy))}})</script>
+{% if acc %}<div id="toast" role="status" aria-live="polite" hidden></div><script src="/static/live.js" defer></script>{% endif %}
 {% block script %}{% endblock %}</body></html>

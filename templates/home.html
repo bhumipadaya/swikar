@@ -1,22 +1,41 @@
-{% extends "base.html" %}{% block title %}Swikar: get delivery confirmed and payment dates tracked{% endblock %}
-{% block body %}<div class="hero"><div><h1>Your buyer has 45 days to pay. Swikar keeps count.</h1>
-<p>For small Indian suppliers who sell on credit. Give Claude a photo of your challan, or a messy WhatsApp chat. Swikar turns it into a record your buyer confirms, with a clock both of you can see.</p>
-<div class="row"><a class="btn" href="/signup">Create account</a><a class="btn plain" href="/login">Try the sample account</a></div></div>
+{% extends "base.html" %}{% block title %}Swikar: prove the delivery, know the payment date{% endblock %}
+{% block body %}<div class="hero"><div><h1>Prove the delivery. Know the payment date.</h1>
+<p>For small manufacturers and job-workers in India who deliver on credit. Show Claude your challan, and Swikar keeps the dated record and counts the days to payment.</p>
+<div class="row"><a class="btn" href="/login">Try the sample account</a><a class="btn plain" href="/signup">Create account</a></div></div>
 <div class="copies" aria-hidden="true"><div class="sheet big"><h2>4,000 printed cartons</h2><p class="soft">Delivered to Sharma Foods for ₹1,84,000</p>
 <div class="clock">{% for i in range(1,46) %}<i class="{% if i<=8 %}done{% endif %}{% if i==15 %} window{% endif %}{% if i==30 %} due{% endif %}"></i>{% endfor %}</div>
 <div class="key"><span>8 days since delivery</span><span>22 days until payment is due</span></div><div class="stamp" style="margin:22px 0 0"><b>Received</b>by the buyer</div></div></div></div>
-<h2 style="margin-top:30px">How it works</h2><ol class="three flow">
-<li><h3>Claude reads it</h3><p>A photo, a chat in Hindi or English, or a list. Claude finds each delivery and writes a draft.</p></li>
-<li><h3>You check it</h3><p>See Claude's reading beside the original words. Fix anything, then turn on the buyer's link.</p></li>
-<li><h3>Your buyer confirms</h3><p>They open a page, with no login, and confirm or object. The clock keeps running after you close Claude.</p></li></ol>
-<h2 style="margin-top:40px">Why buyers pay attention</h2><div class="three">
-<div><h3>15 days to object</h3><p>If a buyer doesn't object in writing within 15 days, the delivery counts as accepted.</p></div>
-<div><h3>45 days at most</h3><p>A micro or small supplier can't be made to wait longer, whatever the contract says.</p></div>
-<div><h3>Late payment costs them</h3><p>Compound interest at three times the RBI Bank Rate, and a delayed tax deduction.</p></div></div>
-<h2 style="margin-top:40px">Pricing</h2><div class="three prices">
+
+<section class="proof" id="problem"><div><h2>Of every 100 late-payment cases filed, about 11 have been closed</h2>
+<p>Since October 2025, small businesses have filed 42,953 cases on the government's portal for late payments. 4,650 have been disposed of.</p>
+<p style="margin:0"><a href="https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2355993&reg=48&lang=2" target="_blank" rel="noopener">Ministry of MSME, reply in the Rajya Sabha, 28 December 2026</a></p></div>
+<div><div class="cases" role="img" aria-label="100 marks: 11 closed, 89 still open">{% for i in range(100) %}<i {% if i<11 %}class="closed"{% endif %}></i>{% endfor %}</div><div class="key"><span class="c">Closed</span><span class="o">Not closed yet</span></div></div></section>
+
+<section class="block"><h2>So the best time to get your proof is the day you deliver</h2>
+<p class="point" style="margin-top:12px">The law already sets the dates. What a small supplier often has is a paper challan and a phone call. Swikar turns that into a record while everyone still remembers.</p>
+<div class="paper scroll"><table class="compare"><tr><th></th><th>Challan and a phone call</th><th>With Swikar</th></tr>
+<tr><td>Did they receive it?</td><td>Someone said yes</td><td>Name, date and time are saved</td></tr>
+<tr><td>Was anything wrong?</td><td>It may only come up when payment is due</td><td>The buyer is asked at the start</td></tr>
+<tr><td>When is payment due?</td><td>You work it out for each bill</td><td>Counted for every delivery</td></tr>
+<tr><td>What if it's disputed?</td><td>You search old chats</td><td>One page with the whole history</td></tr></table></div></section>
+
+<section class="block"><h2>You talk to Claude. Swikar does the rest.</h2><div class="turn"><div class="chat"><h3>In Claude</h3><p>Add this challan to Swikar</p><p class="re">Saved as a draft: Trimurti Masala Co., ₹53,000. Please check: the challan says 2 cartons were wet.</p><p>Change the amount to ₹52,500 and turn on the buyer link</p></div>
+<div class="paper"><h3>In Swikar, seconds later</h3><dl><dt>Buyer</dt><dd>Trimurti Masala Co.</dd><dt>Amount</dt><dd>₹52,500</dd><dt>Status</dt><dd>Waiting for buyer</dd><dt>Payment due</dt><dd>42 days left</dd></dl><p class="soft" style="margin:18px 0 0">You can also change everything here by hand. There's no AI inside Swikar.</p></div></div></section>
+
+<section class="block"><h2>Why not only Claude?</h2><div class="three">
+<div><h3>Your buyer needs a page</h3><p>They open a link, with no login, and confirm the delivery or say what's wrong.</p></div>
+<div><h3>The clock has to keep running</h3><p>Swikar keeps counting after you close the chat, and marks what's overdue.</p></div>
+<div><h3>The record has to stay put</h3><p>Every change is dated. Once the buyer confirms, the details are locked.</p></div></div></section>
+
+<section class="block"><h2>What the law says</h2><div class="three">
+<div><h3>15 days to object</h3><p>If the buyer doesn't object in writing within 15 days, the delivery counts as accepted. That holds even if they never open your link.</p></div>
+<div><h3>15 days to pay, or up to 45</h3><p>With nothing agreed in writing, payment is due within 15 days of acceptance. A written agreement can't go past 45.</p></div>
+<div><h3>Being late costs the buyer</h3><p>Interest at three times the RBI Bank Rate, compounded monthly. Their tax deduction also waits until the year they pay.</p></div></div></section>
+
+<section class="block"><h2>Pricing</h2><div class="three prices">
 <div class="paper"><h3>Starter</h3><p class="price">₹0</p><p>3 open deliveries at a time</p></div>
 <div class="paper"><h3>Supplier</h3><p class="price">₹299 <small>a month</small></p><p>Unlimited deliveries, or ₹2,999 a year</p></div>
 <div class="paper"><h3>Accountant</h3><p class="price">₹9,999 <small>a year</small></p><p>For CAs looking after up to 25 suppliers</p></div></div>
-<p class="soft">Planned prices. Everything is free while we're testing. You use your own Claude plan, so there's no AI charge from us.</p>
+<p class="soft">Planned prices. Everything is free while we're testing. You use your own Claude plan, so there's no AI charge from us.</p></section>
 <div class="paper" style="margin-top:34px"><h2>Sample account</h2><p>It has made-up deliveries at every stage, and you can reset them at any time.</p><dl><dt>Email</dt><dd>{{ demo[0] }}</dd><dt>Password</dt><dd>{{ demo[1] }}</dd></dl></div>
-<footer>For suppliers registered as micro or small on Udyam. Based on sections 2(b), 15 and 16 of the MSMED Act, 2006. This isn't legal advice, and Swikar never handles your money.</footer>{% endblock %}
+<footer>The payment rules cover micro and small manufacturers and service providers who had Udyam registration before the supply. Traders aren't covered. Based on sections 2(b), 15 and 16 of the MSMED Act, 2006. This isn't legal advice, and Swikar never handles your money.</footer>{% endblock %}
