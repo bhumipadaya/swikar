@@ -33,7 +33,7 @@ async def main():
         page = s.get(f"/app/invoices/{i}").text; assert "bhai 4000 cartnos" in page and "Year assumed" in page
         assert r["due"] == str(today + timedelta(28)) and r["amount"] == "₹1,84,000"
         e, x = await call("add_deliveries", deliveries=[rec]); assert "already exists" in x["not_added"][0]["problem"]
-        assert f"/app/invoices/{i}" in s.get("/app").text
+        assert f"/app/invoices/{i}" in s.get("/app").text and f'data-id="{i}"' in s.get("/app/deliveries").text
         form = dict(buyer_name="Sharma Foods", invoice_no="INV-118", amount="184000", delivery_date=rec["delivery_date"], agreed_days="30", items="4,000 cartons")
         assert "buyer link is ready" in s.post(f"/app/invoices/{i}/edit", data=form | {"do": "publish"}).text
         e, r = await call("get_invoice", id=i); tok = r["buyer_link"].split("/b/")[1]
@@ -58,6 +58,12 @@ async def main():
         e, r = await call("list_invoices", filter="attention"); assert r["count"] == 1
         e, x = await call("log_event", id=i, type="payment", amount_inr=999999); assert e and "Only" in x
         e, r = await call("log_event", id=i, type="payment", amount_inr=200000); assert not e and r["status"] == "Paid"
+        pid = re.search(r'name="pid" value="(\d+)"', s.get(f"/app/invoices/{i}").text)[1]                  # undo a mistaken payment
+        assert anon.post(f"/app/invoices/{i}/undo-pay", data={"pid": pid}).url.path == "/login"
+        assert "Payment undone" in s.post(f"/app/invoices/{i}/undo-pay", data={"pid": pid}).text
+        e, r = await call("get_invoice", id=i); assert r["status"] != "Paid" and not r["payments"] and "Undid the payment of ₹2,00,000" in json.dumps(r, ensure_ascii=False)
+        for bad in (pid, "", "x"): assert "already been undone" in s.post(f"/app/invoices/{i}/undo-pay", data={"pid": bad}).text
+        e, r = await call("log_event", id=i, type="payment", amount_inr=200000); assert not e and r["status"] == "Paid"
     # commands from Claude: change, turn on the link, and the open page notices
     async with Client(link) as c:
         async def call(n, **a):
@@ -73,12 +79,29 @@ async def main():
         anon.post("/b/" + (await call("get_invoice", id=j))[1]["buyer_link"].split("/b/")[1], data=dict(do="confirm", name="M", email="m@example.com", version=3))
         e, r = await call("update_delivery", id=j, amount_inr=1); assert e and "locked" in r
     assert anon.get("/app/pulse").status_code == 401
-    for path in ("/app/new", "/app/connect", "/app", f"/app/invoices/{i}"):
+    for path in ("/app/new", "/app/connect", "/app", "/app/deliveries", f"/app/invoices/{i}"):
         assert "built-in method" not in s.get(path).text, path
     # another account can't see it
     o = httpx.Client(base_url=B, follow_redirects=True); o.post("/signup", data=dict(email="o" + mail, password="longenough", business="Other"))
     assert "no delivery record" in o.get(f"/app/invoices/{i}").text
-    assert anon.get("/app").url.path == "/login"
+    assert anon.get("/app").url.path == "/login" and anon.get("/app/deliveries").url.path == "/login"
+    assert f'data-id="{i}"' not in o.get("/app/deliveries").text
     assert s.get(f"/app/invoices/{i}/evidence").status_code == 200
+    # buyers: balances, statement, reminder wording and UPI
+    p = httpx.Client(base_url=B, follow_redirects=True); p.post("/signup", data=dict(email="p" + mail, password="longenough", business="Party Co"))
+    for no, amt, name in (("A1", "1000", "Rao Stores"), ("A2", "500.50", "rao  stores"), ("B1", "700", "Zed")):
+        p.post("/app/new", data=dict(buyer_name=name, invoice_no=no, amount=amt, delivery_date=str(today - timedelta(40)), buyer_phone="9876543210"))
+    ids = {n: int(k) for k, n in re.findall(r'data-id="(\d+)".*?<small>(A1|A2|B1)', p.get("/app/deliveries").text, re.S)}
+    p.post(f"/app/invoices/{ids['A1']}/pay", data=dict(amount="400", on=str(today)))
+    t = p.get("/app/buyers").text; assert "₹1,100.50" in t and "₹700" in t and t.count('class="who2"') == 2
+    t = p.get(f"/app/buyers/{ids['A2']}").text; assert "₹1,100.50" in t and "Payment for" in t and "A1: ₹600, was due" in t and "wa.me/919876543210" in t
+    assert p.post(f"/app/buyers/{ids['A1']}/reminded").text == "ok" and "Opened a WhatsApp reminder for ₹600" in p.get(f"/app/invoices/{ids['A1']}").text
+    assert o.post(f"/app/buyers/{ids['A1']}/reminded").status_code == 404 and "no buyer" in o.get(f"/app/buyers/{ids['A1']}").text
+    conf = dict(business="Party Co", udyam="", bank_rate="6.25")
+    assert "look right" in p.post("/app/connect", data=conf | {"upi_id": "nope"}).text
+    p.post("/app/connect", data=conf | {"upi_id": "party@bank", "remind_text": "Pay [Amount] [Buyer] <b>"})
+    t = p.get(f"/app/buyers/{ids['A1']}").text; assert "Pay ₹1,100.50" in t and "<b></textarea>" not in t
+    tok = re.search(r"/b/([\w-]+)", p.get(f"/app/invoices/{ids['A1']}").text)[1]
+    t = anon.get(f"/b/{tok}").text; assert "upi://pay?pa=party@bank" in t and "am=600.00" in t
     print("flow ok")
 asyncio.run(main())

@@ -2,7 +2,7 @@
 (() => {
   let seen = null, dirty = false, last = location.href;
   const wrap = () => document.querySelector("main .wrap"), toast = document.getElementById("toast");
-  const editing = () => dirty || document.querySelector("main form details[open], .split details[open]") || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
+  const editing = () => dirty || document.querySelector("main form details[open], .split details[open], .big details[open]") || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName);
   document.addEventListener("input", () => { dirty = true; });
   const show = (p, stale) => {
     toast.textContent = "";
@@ -20,7 +20,7 @@
       if (live) { live.textContent = "Live"; live.classList.remove("off"); }
       if (seen === null) { seen = p.v; return; }
       if (p.v === seen) return;
-      const list = !!document.querySelector(".ledger"), one = location.pathname.match(/^\/app\/invoices\/(\d+)$/);
+      const list = !!document.getElementById("live"), one = location.pathname.match(/^\/app\/invoices\/(\d+)$/);
       seen = p.v;
       if (!list && !(one && +one[1] === p.invoice)) { show(p); return; }
       if (!list && editing()) { show(p, true); return; }

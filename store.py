@@ -23,7 +23,8 @@ accounts = sa.Table("accounts", meta,
     sa.Column("id", I, primary_key=True), sa.Column("email", S(200), unique=True, nullable=False),
     sa.Column("password", S(300), nullable=False), sa.Column("business", S(200), nullable=False),
     sa.Column("udyam", S(40), default=""), sa.Column("bank_rate", S(10), nullable=False),
-    sa.Column("mcp_key", S(60), unique=True, nullable=False), sa.Column("is_demo", sa.Boolean, default=False))
+    sa.Column("mcp_key", S(60), unique=True, nullable=False), sa.Column("is_demo", sa.Boolean, default=False),
+    sa.Column("upi_id", S(100)), sa.Column("remind_text", T))
 invoices = sa.Table("invoices", meta,
     sa.Column("id", I, primary_key=True), sa.Column("account_id", I, sa.ForeignKey("accounts.id"), index=True),
     sa.Column("token", S(40), unique=True, nullable=False), sa.Column("buyer_name", S(200), nullable=False),
@@ -200,7 +201,12 @@ def account(id=None, key=None):
         return c.execute(accounts.select().where(q)).mappings().first()
 
 
-def save_settings(acc_id, business, udyam, bank_rate):
+def save_settings(acc_id, business, udyam, bank_rate, upi_id="", remind_text=""):
+    upi_id, remind_text = text(upi_id, "UPI ID", 100, False), text(remind_text, "reminder message", 1000, False)
+    if upi_id and not re.fullmatch(r"[A-Za-z0-9._-]{2,}@[A-Za-z][A-Za-z0-9.]+", upi_id):
+        raise Problem("That UPI ID doesn't look right. It should look like name@bank.")
+    if upi_id and account(id=acc_id)["is_demo"]:
+        raise Problem("The sample account is shared, so it can't have a UPI ID. Create your own account to add one.")
     try:
         r = Decimal(bank_rate)
         if not (r.is_finite() and 0 < r < 25):
@@ -210,7 +216,7 @@ def save_settings(acc_id, business, udyam, bank_rate):
     with engine.begin() as c:
         c.execute(accounts.update().where(accounts.c.id == acc_id).values(
             business=text(business, "business name", 200), udyam=text(udyam, "Udyam number", 40, False),
-            bank_rate=str(r)))
+            bank_rate=str(r), upi_id=upi_id, remind_text="" if remind_text == REMIND_TEXT else remind_text))
 
 
 def new_key(acc_id):
@@ -219,6 +225,13 @@ def new_key(acc_id):
 
 
 # ---- reading records
+
+REMIND_TEXT = """Hello [Buyer], this is a friendly reminder from [Business]. [Amount] is unpaid:
+
+[Invoices]
+
+If you've already paid, please ignore this message. Thank you."""
+
 
 def _log(c, inv_id, actor, msg, at=None):
     c.execute(events.insert().values(invoice_id=inv_id, at=at or now(), actor=actor, text=msg))
@@ -231,7 +244,7 @@ def _full(c, row, acc):
     r["events"], r["reminders"] = get(events, events.c.at, events.c.id), get(reminders, reminders.c.send_on)
     r["supplier"], r["bank_rate"], r["udyam"] = acc["business"], acc["bank_rate"], acc["udyam"]
     r["locked"], r["draft"] = bool(r["confirmed_at"]), r["published_at"] is None
-    r["is_demo"] = acc["is_demo"]
+    r["is_demo"], r["upi_id"] = acc["is_demo"], acc["upi_id"]
     r["check_list"] = [x for x in (r["checks"] or "").split("\n") if x]
     r["clock"] = rules.compute(
         amount=r["amount"], delivery=r["delivery_date"], agreed_days=r["agreed_days"], confirmed=r["locked"],
@@ -267,6 +280,51 @@ def invoice(acc, inv_id):
         if not row:
             raise Problem("There's no delivery record with that ID in this account.")
         return _full(c, row, acc)
+
+
+def buyers(acc):
+    """Deliveries grouped by buyer name, with what each one owes. Drafts aren't counted."""
+    groups = {}
+    for r in listing(acc):
+        if not r["draft"]:
+            groups.setdefault(" ".join(r["buyer_name"].lower().split()), []).append(r)
+    out = []
+    for rows in groups.values():
+        rows.sort(key=lambda r: (r["delivery_date"], r["id"]))
+        unpaid = [r for r in rows if r["clock"].outstanding]
+        late = [r for r in unpaid if r["clock"].status == "overdue"]
+        asked = [e["at"] for r in rows for e in r["events"] if e["text"].startswith(REMINDED)]
+        out.append(dict(id=rows[0]["id"], name=rows[-1]["buyer_name"], rows=rows, unpaid=unpaid, late=late,
+                        phone=next((r["buyer_phone"] for r in reversed(rows) if r["buyer_phone"]), ""),
+                        owed=sum(r["clock"].outstanding for r in unpaid), overdue=sum(r["clock"].outstanding for r in late),
+                        # A buyer isn't chased for a delivery they have an open objection on.
+                        ask=sorted((r for r in unpaid if r["clock"].due), key=lambda r: r["clock"].due),
+                        reminded=max(asked, default=None)))
+    return sorted(out, key=lambda b: (-b["overdue"], -b["owed"], b["name"].lower()))
+
+
+def buyer(acc, inv_id):
+    b = next((b for b in buyers(acc) if any(r["id"] == inv_id for r in b["rows"])), None)
+    if not b:
+        raise Problem("There's no buyer with that ID in this account.")
+    lines = [(r["delivery_date"], 0, r["id"], r, r["amount"]) for r in b["rows"]]
+    lines += [(p["paid_on"], 1, p["id"], r, -p["amount"]) for r in b["rows"] for p in r["payments"]]
+    b["statement"], balance = [], 0
+    for day, _, _, r, amount in sorted(lines, key=lambda x: x[:3]):
+        balance += amount
+        b["statement"].append(dict(on=day, r=r, amount=amount, balance=balance))
+    return b
+
+
+def reminder_text(acc, b, link):
+    """The supplier's own wording, filled in. link(r) gives the buyer's page for a delivery."""
+    due = lambda k: f"was due {nice(k.due)}" if k.days_left < 0 else "due today" if k.days_left == 0 else f"due {nice(k.due)}"
+    lines = [f"{r['invoice_no']}: {rupees(r['clock'].outstanding)}, {due(r['clock'])}\n{link(r)}" for r in b["ask"][:8]]
+    if len(b["ask"]) > 8:
+        lines.append(f"and {len(b['ask']) - 8} more")
+    fill = {"[Buyer]": b["name"], "[Business]": acc["business"], "[Invoices]": "\n".join(lines),
+            "[Amount]": rupees(sum(r["clock"].outstanding for r in b["ask"]))}
+    return re.sub(r"\[(?:Buyer|Business|Invoices|Amount)\]", lambda m: fill[m[0]], acc["remind_text"] or REMIND_TEXT)
 
 
 def by_token(token):
@@ -423,10 +481,31 @@ def pay(acc, inv_id, amount, on, actor):
         _log(c, inv_id, actor, f"Recorded a payment of {rupees(amount)} received on {nice(on)}.")
 
 
+
+def undo_pay(acc, inv_id, pay_id, actor):
+    """Takes a payment recorded by mistake off the totals. The history keeps both entries."""
+    p = next((p for p in invoice(acc, inv_id)["payments"] if p["id"] == pay_id), None)
+    with engine.begin() as c:
+        if not p or not c.execute(payments.delete().where(payments.c.id == pay_id, payments.c.invoice_id == inv_id)).rowcount:
+            raise Problem("That payment has already been undone.")
+        _log(c, inv_id, actor, f"Undid the payment of {rupees(p['amount'])} dated {nice(p['paid_on'])}. It was recorded by mistake.")
+
+
 def note(acc, inv_id, words, actor):
     invoice(acc, inv_id)
     with engine.begin() as c:
         _log(c, inv_id, actor, "Note: " + text(words, "note", 2000))
+
+
+REMINDED = "Opened a WhatsApp reminder"
+
+
+def reminded(acc, inv_id):
+    """Swikar can't see WhatsApp, so the history says it was opened, not that it was sent."""
+    b = buyer(acc, inv_id)
+    with engine.begin() as c:
+        for r in b["ask"]:
+            _log(c, r["id"], "You", f"{REMINDED} for {rupees(r['clock'].outstanding)}.")
 
 
 def remind(acc, inv_id, message, send_on, actor, kind="reminder"):
@@ -482,7 +561,7 @@ def seed_demo(reset=False):
             c.execute(t.delete().where(t.c.invoice_id.in_(ids)))
         c.execute(invoices.delete().where(invoices.c.account_id == a["id"]))
         c.execute(accounts.update().where(accounts.c.id == a["id"]).values(
-            business="Konkan Cartons", udyam="", bank_rate=os.environ.get("BANK_RATE", "6.25")))
+            business="Konkan Cartons", udyam="", upi_id="", remind_text="", bank_rate=os.environ.get("BANK_RATE", "6.25")))
     ago = lambda n: today() - timedelta(days=n)
     at = lambda n, h=6: datetime.combine(ago(n), datetime.min.time()) + timedelta(hours=h)
     rows = [("Malabar Tea Traders", "KC-104", "96500", 83, 45, "2,000 printed tea cartons", "accounts@malabar.example"),

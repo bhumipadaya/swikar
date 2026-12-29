@@ -1,12 +1,13 @@
 <!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Swikar{% endblock %}</title><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css?v={{ ver }}"></head>
+<title>{% block title %}Swikar{% endblock %}</title><link rel="icon" href="/static/icon.svg?v=2"><link rel="stylesheet" href="/static/style.css?v={{ ver or 'v2' }}"></head>
 <body class="{% block tint %}{% endblock %}">
-{% block header %}<header class="top"><div class="wrap"><a class="brand" href="/">Swikar <span lang="hi">स्वीकार</span></a>
-{% if acc %}<a href="/app">Deliveries</a><a href="/app/new">Add delivery</a><a href="/app/connect">Connect Claude</a><form method="post" action="/logout"><button>Log out</button></form>
-{% else %}<a href="/login">Log in</a><a href="/signup">Create account</a>{% endif %}</div></header>{% endblock %}
+{% block header %}{% import "_bits.html" as ui with context %}{% set at=request.url.path %}{% if acc %}<header class="side"><a class="brand" href="/app"><img src="/static/icon.svg?v=2" alt="">Swikar <span lang="hi">स्वीकार</span></a>
+<nav aria-label="Main">{% for to,name,pic in [('/app','Overview','home'),('/app/deliveries','Deliveries','list'),('/app/buyers','Buyers','people'),('/app/new','Add delivery','add'),('/app/connect','Connect Claude','plug')] %}<a href="{{ to }}" {% if at==to or (to=='/app/buyers' and at.startswith(to)) or (to=='/app/deliveries' and at.startswith('/app/invoices/')) %}aria-current="page"{% endif %}>{{ ui.icon(pic) }}{{ name }}</a>{% endfor %}</nav>
+<form class="who" method="post" action="/logout"><b>{{ acc.business }}</b><button>{{ ui.icon('out') }}Log out</button></form></header>
+{% else %}<header class="top"><div class="wrap"><a class="brand" href="/"><img src="/static/icon.svg?v=2" alt="">Swikar <span lang="hi">स्वीकार</span></a><nav aria-label="Main"><a class="btn ghost" href="/login">Log in</a><a class="btn" href="/signup">Create account</a></nav></div></header>{% endif %}{% endblock %}
 <main><div class="wrap {% block width %}{% endblock %}">
 {% if msg %}<p class="msg" role="status">{{ msg }}</p>{% endif %}{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block body %}{% endblock %}</div></main>
 <script>document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=document.getElementById(b.dataset.copy).textContent.trim();try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1600)}catch{getSelection().selectAllChildren(document.getElementById(b.dataset.copy))}})</script>
-{% if acc %}<div id="toast" role="status" aria-live="polite" hidden></div><script src="/static/live.js?v={{ ver }}" defer></script>{% endif %}
+{% if acc %}<div id="toast" role="status" aria-live="polite" hidden></div><script src="/static/live.js?v={{ ver or 'v2' }}" defer></script>{% endif %}
 {% block script %}{% endblock %}</body></html>

@@ -1,18 +1,12 @@
-{% extends "base.html" %}{% block title %}Swikar: prove the delivery, know the payment date{% endblock %}
-{% block body %}<div class="hero"><div><h1>Prove the delivery. Know the payment date.</h1>
-<p>For small manufacturers and job-workers in India who deliver on credit. Show Claude your challan, and Swikar keeps the dated record and counts the days to payment.</p>
-<div class="row"><a class="btn" href="/login">Try the sample account</a><a class="btn plain" href="/signup">Create account</a></div></div>
-<div class="copies" aria-hidden="true"><div class="sheet big"><h2>4,000 printed cartons</h2><p class="soft">Delivered to Sharma Foods for ₹1,84,000</p>
-<div class="clock">{% for i in range(1,46) %}<i class="{% if i<=8 %}done{% endif %}{% if i==15 %} window{% endif %}{% if i==30 %} due{% endif %}"></i>{% endfor %}</div>
-<div class="key"><span>8 days since delivery</span><span>22 days until payment is due</span></div><div class="stamp" style="margin:22px 0 0"><b>Received</b>by the buyer</div></div></div></div>
+{% extends "base.html" %}{% block title %}Swikar: see who owes you, and when they have to pay{% endblock %}
+{% block tint %}white{% endblock %}{% block body %}<div class="hero"><div><h1>See who owes you, and when they have to pay.</h1>
+<p>For small manufacturers and service businesses in India who deliver on credit. Swikar records each delivery, asks the buyer to confirm it, and counts the days to payment.</p>
+<div class="row"><form method="post" action="/login"><input type="hidden" name="email" value="{{ demo[0] }}"><input type="hidden" name="password" value="{{ demo[1] }}"><button class="btn">Open the sample account</button></form><a class="btn plain" href="/signup">Create account</a></div></div>
+<figure class="demo"><div class="money"><p>Buyers owe you</p><p class="total">₹3,34,450</p><div class="bar" aria-hidden="true"><i class="late" style="flex-grow:96500"></i><i class="soon" style="flex-grow:142000"></i><i class="later" style="flex-grow:37200"></i><i class="hold" style="flex-grow:58750"></i></div>
+<dl><div><dt><i class="late"></i>Overdue</dt><dd>₹96,500</dd></div><div><dt><i class="soon"></i>Due within 7 days</dt><dd>₹1,42,000</dd></div><div><dt><i class="later"></i>Due later</dt><dd>₹37,200</dd></div><div><dt><i class="hold"></i>Paused by an objection</dt><dd>₹58,750</dd></div></dl></div><figcaption>Example with made-up deliveries</figcaption></figure></div>
 
-<section class="proof" id="problem"><div><h2>Of every 100 late-payment cases filed, about 11 have been closed</h2>
-<p>Since October 2025, small businesses have filed 42,953 cases on the government's portal for late payments. 4,650 have been disposed of.</p>
-<p style="margin:0"><a href="https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2355993&reg=48&lang=2" target="_blank" rel="noopener">Ministry of MSME, reply in the Rajya Sabha, 28 December 2026</a></p></div>
-<div><div class="cases" role="img" aria-label="100 marks: 11 closed, 89 still open">{% for i in range(100) %}<i {% if i<11 %}class="closed"{% endif %}></i>{% endfor %}</div><div class="key"><span class="c">Closed</span><span class="o">Not closed yet</span></div></div></section>
-
-<section class="block"><h2>So the best time to get your proof is the day you deliver</h2>
-<p class="point" style="margin-top:12px">The law already sets the dates. What a small supplier often has is a paper challan and a phone call. Swikar turns that into a record while everyone still remembers.</p>
+<section class="block"><h2>The best time to get your proof is the day you deliver</h2>
+<p class="point">The law already sets the dates. What a small supplier often has is a paper challan and a phone call. Swikar turns that into a record while everyone still remembers.</p>
 <div class="paper scroll"><table class="compare"><tr><th></th><th>Challan and a phone call</th><th>With Swikar</th></tr>
 <tr><td>Did they receive it?</td><td>Someone said yes</td><td>Name, date and time are saved</td></tr>
 <tr><td>Was anything wrong?</td><td>It may only come up when payment is due</td><td>The buyer is asked at the start</td></tr>
@@ -25,7 +19,7 @@
 <section class="block"><h2>Why not only Claude?</h2><div class="three">
 <div><h3>Your buyer needs a page</h3><p>They open a link, with no login, and confirm the delivery or say what's wrong.</p></div>
 <div><h3>The clock has to keep running</h3><p>Swikar keeps counting after you close the chat, and marks what's overdue.</p></div>
-<div><h3>The record has to stay put</h3><p>Every change is dated. Once the buyer confirms, the details are locked.</p></div></div></section>
+<div><h3>The record has to stay put</h3><p>Every change is dated. Once the buyer confirms, changing the details means asking them to confirm again.</p></div></div></section>
 
 <section class="block"><h2>What the law says</h2><div class="three">
 <div><h3>15 days to object</h3><p>If the buyer doesn't object in writing within 15 days, the delivery counts as accepted. That holds even if they never open your link.</p></div>

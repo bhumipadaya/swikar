@@ -1,5 +1,43 @@
-{% macro clock(r) %}{% set k=r.clock %}<div class="clock" role="img" aria-label="{{ k.label }}{% if k.due %}, due {{ k.due|d }}{% endif %}">{% for m in strip(r) %}<i class="{{ m }}"></i>{% endfor %}</div>{% endmacro %}
+{% macro icon(name) %}<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">{% if name=='list' %}<path d="M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10"/>{% elif name=='home' %}<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>{% elif name=='people' %}<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>{% elif name=='add' %}<path d="M12 5v14M5 12h14"/>{% elif name=='plug' %}<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>{% elif name=='out' %}<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>{% elif name=='back' %}<path d="M15 5l-7 7 7 7"/>{% elif name=='file' %}<path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/>{% endif %}</svg>{% endmacro %}
+{# Delivered, confirmed, due, paid. Each step is done, now, bad (needs you) or todo. #}
+{% macro steps(r) %}{% set k=r.clock %}{% set paid=k.status=='paid' %}
+{% if k.acceptance=='confirmed' %}{% set two=('done','Confirmed',(r.confirmed_at|when).split(',')[0] if r.confirmed_at else '') %}
+{% elif k.acceptance=='deemed' %}{% set two=('done','Accepted','No objection by ' ~ k.objection_deadline|d) %}
+{% elif k.acceptance=='resolved' %}{% set two=('done','Resolved','Objection settled ' ~ k.accepted_on|d) %}
+{% elif k.acceptance=='objection' %}{% set two=('bad','Objection','Clock paused') %}
+{% else %}{% set two=('todo' if r.draft or paid else 'now','Confirm','Buyer can object until ' ~ k.objection_deadline|d) %}{% endif %}
+{% if paid %}{% set three=('done','Due',k.due|d if k.due else '') %}
+{% elif k.status=='overdue' %}{% set three=('bad','Overdue','Was due ' ~ k.due|d) %}
+{% elif k.due is none %}{% set three=('todo','Due','Set once the objection is settled') %}
+{% else %}{% set three=('todo' if two[0]!='done' or r.draft else 'now','Due',k.due|d) %}{% endif %}
+{% if paid %}{% set four=('done','Paid',r.payments[-1].paid_on|d if r.payments else '') %}
+{% elif k.paid %}{% set four=('now','Part paid',k.paid|rs ~ ' of ' ~ r.amount|rs) %}
+{% else %}{% set four=('todo','Paid','Not yet') %}{% endif %}
+<ol class="track">{% for state,name,more in [('done','Delivered',r.delivery_date|d),two,three,four] %}<li class="{{ state }}"><b>{{ name }}</b><small>{{ more }}</small></li>{% endfor %}</ol>{% endmacro %}
+{% macro days(r) %}{% set k=r.clock %}{% if k.due and k.status!='paid' %}{% set day=k.credit_days-k.days_left %}<div class="days {{ k.status }}"><div aria-hidden="true"><i style="width:{{ [100, (100*day/k.credit_days)|round|int if k.credit_days else 100]|min }}%"></i></div><p>{% if k.days_left<0 %}Payment was due on day {{ k.credit_days }}. Today is day {{ day }}.{% else %}Day {{ day }} of {{ k.credit_days }}{% endif %}{% if k.acceptance=='resolved' %} since the objection was settled{% elif k.days_left>=0 %} since delivery{% endif %}</p></div>{% endif %}{% endmacro %}
 {% macro left(k) %}{% if k.status=='paid' %}Paid in full{% elif k.due is none %}Clock paused{% elif k.days_left<0 %}{{ -k.days_left }} day{{ '' if k.days_left==-1 else 's' }} late{% elif k.days_left==0 %}Due today{% else %}{{ k.days_left }} day{{ '' if k.days_left==1 else 's' }} left{% endif %}{% endmacro %}
+{# The list's one label and one plain line for a delivery. #}
+{% macro now(r) %}{% set k=r.clock %}{% set due='' if k.due is none else 'due today' if k.days_left==0 else 'due in ' ~ k.days_left ~ (' day' if k.days_left==1 else ' days') %}
+{% if r.draft %}{% set name,line='Draft','Check and send to buyer' %}
+{% elif k.status=='paid' %}{% set name,line='Paid','Paid on ' ~ r.payments[-1].paid_on|d if r.payments else 'Paid in full' %}
+{% elif k.status=='objection' %}{% set name,line='Problem','Buyer raised an objection' %}
+{% elif k.status=='overdue' %}{% set name,line='Overdue',left(k) %}
+{% elif k.status=='awaiting' %}{% set name,line='Waiting','Buyer hasn\'t confirmed yet, ' ~ due %}
+{% else %}{% set name,line={'confirmed':'Confirmed','deemed':'Accepted','resolved':'Settled'}[k.status],due|capitalize %}{% endif %}
+<span class="status {{ 'draft' if r.draft else k.status }}">{{ name }}</span><small>{{ line }}{% if r.due_reminders %}, message to approve{% endif %}</small>{% endmacro %}
+{# One plain sentence, then three blocks: delivered, confirmed, paid. #}
+{% macro progress(r) %}{% set k=r.clock %}{% set paid=k.status=='paid' %}
+{% set due='' if k.due is none else 'Payment is due today' if k.days_left==0 else 'Payment due in ' ~ k.days_left ~ (' day' if k.days_left==1 else ' days') %}
+{% if paid %}{% set tone,line='good',('Paid on ' ~ r.payments[-1].paid_on|d if r.payments else 'Paid in full') %}
+{% elif r.draft %}{% set tone,line='','Draft: check it, then send it to the buyer' %}
+{% elif k.status=='overdue' %}{% set tone,line='bad','Payment is ' ~ left(k) %}
+{% elif k.status=='objection' %}{% set tone,line='bad','Buyer reported a problem' %}
+{% else %}{% set tone,line='',due %}{% endif %}
+{% if r.draft %}{% set two=('todo','Not sent') %}{% elif k.acceptance=='objection' %}{% set two=('todo','Had a problem') if paid else ('bad','Problem') %}
+{% elif k.acceptance=='awaiting' %}{% set two=('todo','Not confirmed') if paid else ('now','Waiting for buyer') %}
+{% else %}{% set two=('done',{'confirmed':'Confirmed','deemed':'Accepted','resolved':'Settled'}[k.acceptance]) %}{% endif %}
+{% set three=('done','Paid') if paid else ('bad','Late') if k.status=='overdue' and not r.draft else ('now','Part paid') if k.paid else ('todo','Not paid') %}
+<b class="line {{ tone }}">{{ line }}</b><span class="blocks">{% for state,name in [('done','Delivered'),two,three] %}<span class="{{ state }}">{{ name }}</span>{% endfor %}</span>{% if r.due_reminders %}<small>You have a message to approve</small>{% endif %}{% endmacro %}
 {% macro fields(f,today) %}
 <div class="two"><label>Buyer<input name="buyer_name" required maxlength="200" value="{{ f.buyer_name or '' }}"></label><label>Invoice number<input name="invoice_no" required maxlength="80" value="{{ f.invoice_no or '' }}"></label>
 <label>Amount in rupees<input name="amount" required inputmode="decimal" value="{{ f.amount_text if f.amount_text is defined else f.amount or '' }}"></label><label>Delivery date<input type="date" name="delivery_date" required max="{{ today|iso }}" value="{{ f.delivery_date or '' }}"></label></div>

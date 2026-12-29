@@ -55,6 +55,13 @@ Then open http://localhost:8000. Claude can't reach a localhost address, so test
 
 Tests: `pip install pytest httpx`, then `pytest tests/test_rules.py`. With the app running, `python tests/test_flow.py`.
 
+## Buyers, reminders and UPI
+
+- **Deliveries** lists every delivery, with filters for the ones that need attention, are waiting, overdue or paid.
+- **Buyers** groups deliveries by buyer name, shows what each one owes and gives a printable statement.
+- **Remind** opens WhatsApp with a message ready. A person presses send. The history records that it was opened, since Swikar can't see whether it was sent.
+- Add a **UPI ID** in settings and buyers see a QR code with the unpaid amount. Money goes straight to the supplier, who still records the payment.
+
 ## Rules used
 
 - The buyer can object in writing within 15 days of delivery. Otherwise the delivery counts as accepted.

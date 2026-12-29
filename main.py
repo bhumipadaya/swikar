@@ -15,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 import mcp_server
+import rules
 import store
 
 HERE = Path(__file__).parent
@@ -37,27 +38,7 @@ pages.env.filters |= {"rs": store.rupees, "d": store.nice, "iso": lambda d: d.is
                       "when": lambda t: f"{store.nice(store.ist(t))}, {store.ist(t):%H:%M} IST", "enc": lambda s: quote(s or "", safe="")}
 
 
-def strip(r):
-    """45 marks, one per day from acceptance. Each says what that day means."""
-    k, now = r["clock"], store.today()
-    start = k.accepted_on or r["delivery_date"]
-    paid_on = r["payments"][-1]["paid_on"] if k.status == "paid" else None
-    marks = []
-    for i in range(1, 46):
-        day, cls = start + timedelta(days=i), []
-        if k.status == "objection":
-            cls.append("hold")
-        elif day <= (paid_on or now):
-            cls.append("late" if k.status == "overdue" else "done")
-        if k.due == day:
-            cls.append("due")
-        if i == 15 and k.acceptance != "resolved":
-            cls.append("window")
-        marks.append(" ".join(cls))
-    return marks
-
-
-pages.env.globals["strip"] = strip
+pages.env.globals["demo"] = (store.DEMO_EMAIL, store.DEMO_PASSWORD)
 # Changes whenever a design file changes, so browsers never show an old one.
 pages.env.globals["ver"] = hashlib.md5(b"".join((HERE / "static" / f).read_bytes() for f in ("style.css", "live.js"))).hexdigest()[:8]
 
@@ -155,14 +136,58 @@ def logout(request: Request):
     return go("/")
 
 
+def overview(every):
+    """The figures at the top of the overview. Drafts aren't counted as money owed until someone has checked them."""
+    live = [r for r in every if not r["draft"] and r["clock"].status != "paid"]
+    groups = {"late": [], "soon": [], "later": [], "hold": []}
+    for r in live:
+        k = r["clock"]
+        groups["late" if k.status == "overdue" else "hold" if k.due is None else
+               "soon" if k.days_left <= rules.SOON_DAYS else "later"].append(r)
+    total = lambda rows: sum(r["clock"].outstanding for r in rows)
+    drafts = [r for r in every if r["draft"]]
+    rank = lambda r: (0 if r["clock"].status == "overdue" else 1 if r["clock"].status == "objection" else 2 if r["draft"] else 3,
+                      r["clock"].due or store.today())
+    return dict(owed=total(live), live=live, groups={k: (total(v), len(v)) for k, v in groups.items()},
+                drafts=drafts, draft_total=total(drafts), interest=sum(r["clock"].interest for r in groups["late"]),
+                todo=sorted((r for r in every if r["clock"].needs_attention or r["due_reminders"]), key=rank),
+                coming=sorted(groups["soon"] + groups["later"], key=lambda r: r["clock"].due),
+                recent=sorted(((e, r) for r in every for e in r["events"]), key=lambda x: (x[0]["at"], x[0]["id"]), reverse=True)[:5])
+
+
 @web.get("/app", response_class=HTMLResponse)
-def dashboard(request: Request, show: str = "all"):
+def dashboard(request: Request):
     acc = need(request)
     every = store.listing(acc)
-    return page(request, "dashboard.html", rows=store.listing(acc, show), show=show, every=every,
-                unpaid=sum(r["clock"].outstanding for r in every),
-                late=[r for r in every if r["clock"].status == "overdue"],
-                attention=[r for r in every if r["clock"].needs_attention or r["due_reminders"]])
+    return page(request, "dashboard.html", every=every, o=overview(every))
+
+
+@web.get("/app/deliveries", response_class=HTMLResponse)
+def deliveries(request: Request, show: str = "all"):
+    acc = need(request)
+    return page(request, "deliveries.html", rows=store.listing(acc, show), show=show, every=store.listing(acc),
+                waiting=len(store.listing(acc, "attention")))
+
+
+@web.get("/app/buyers", response_class=HTMLResponse)
+def buyers(request: Request):
+    acc = need(request)
+    every = store.buyers(acc)
+    link = lambda r: f"{base(request)}/b/{r['token']}"
+    return page(request, "buyers.html", buyers=every, texts={b["id"]: store.reminder_text(acc, b, link) for b in every if b["ask"]})
+
+
+@web.get("/app/buyers/{i}", response_class=HTMLResponse)
+def buyer_statement(request: Request, i: int):
+    acc = need(request)
+    b = store.buyer(acc, i)
+    return page(request, "statement.html", y=b, text=store.reminder_text(acc, b, lambda r: f"{base(request)}/b/{r['token']}"))
+
+
+@web.post("/app/buyers/{i}/reminded")
+def buyer_reminded(request: Request, i: int):
+    store.reminded(need(request), i)
+    return PlainTextResponse("ok")
 
 
 @web.get("/app/pulse")
@@ -199,7 +224,7 @@ def show_invoice(request, acc, i, status=200, **extra):
     r = store.invoice(acc, i)
     link = f"{base(request)}/b/{r['token']}"
     return page(request, "invoice.html", status, r=r, link=link, **({"form": None} | extra),
-                qr=segno.make(link, micro=False).svg_inline(scale=4, dark="#1A2140", border=0),
+                qr=segno.make(link, micro=False).svg_inline(omitsize=True, dark="#1A2140", border=0),
                 ask=f"Hello, this is {r['supplier']}. Please confirm you received invoice {r['invoice_no']}: {link}")
 
 
@@ -225,6 +250,10 @@ async def change(request: Request, i: int, what: str):
         elif what == "pay":
             store.pay(acc, i, f.get("amount"), f.get("on"), "You")
             done = "Payment recorded."
+        elif what == "undo-pay":
+            pid = f.get("pid") or ""
+            store.undo_pay(acc, i, int(pid) if pid.isdecimal() else 0, "You")
+            done = "Payment undone. The amount is unpaid again."
         elif what == "resolve":
             store.resolve(acc, i, f.get("on"), f.get("note"), "You")
             done = "Objection marked as resolved."
@@ -268,7 +297,7 @@ def sample_chat():
 def connect(request: Request):
     acc = need(request)
     return page(request, "connect.html", link=f"{base(request)}/mcp/{acc['mcp_key']}",
-                chat=sample_chat())
+                chat=sample_chat(), remind_default=store.REMIND_TEXT)
 
 
 @web.post("/app/connect")
@@ -281,11 +310,22 @@ async def connect_do(request: Request):
             store.new_key(acc["id"])
             request.session["msg"] = "New link created. The old one no longer works."
         else:
-            store.save_settings(acc["id"], f.get("business"), f.get("udyam"), f.get("bank_rate"))
+            store.save_settings(acc["id"], f.get("business"), f.get("udyam"), f.get("bank_rate"),
+                                f.get("upi_id"), (f.get("remind_text") or "").replace("\r\n", "\n"))
             request.session["msg"] = "Settings saved."
     except store.Problem as e:
         request.session["msg"] = str(e)
     return go("/app/connect")
+
+
+def upi(r):
+    """A standard UPI link. The money goes straight from the buyer to the supplier."""
+    k = r["clock"]
+    if not r["upi_id"] or not k.outstanding or not k.due or k.acceptance == "awaiting":
+        return None
+    link = (f"upi://pay?pa={quote(r['upi_id'], safe='@')}&pn={quote(r['supplier'])}&am={k.outstanding / 100:.2f}"
+            f"&cu=INR&tn={quote('Invoice ' + r['invoice_no'])}")
+    return {"link": link, "qr": segno.make(link, micro=False).svg_inline(omitsize=True, dark="#1A2140", border=0)}
 
 
 def buyer_page(request, token, status=200, **extra):
@@ -295,7 +335,7 @@ def buyer_page(request, token, status=200, **extra):
                     body="Ask your supplier to send it again. They may have copied only part of it.")
     own = request.session.get("id") == r["account_id"] and not r["is_demo"]
     trying = request.session.get("id") == r["account_id"] and r["is_demo"]
-    return page(request, "buyer.html", status, r=r, own=own, trying=trying, **({"form": {}} | extra))
+    return page(request, "buyer.html", status, r=r, own=own, trying=trying, upi=upi(r), **({"form": {}} | extra))
 
 
 @web.get("/b/{token}", response_class=HTMLResponse)
