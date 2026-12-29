@@ -97,6 +97,9 @@ async def main():
     t = p.get(f"/app/buyers/{ids['A2']}").text; assert "₹1,100.50" in t and "Payment for" in t and "A1: ₹600, was due" in t and "wa.me/919876543210" in t
     assert p.post(f"/app/buyers/{ids['A1']}/reminded").text == "ok" and "Opened a WhatsApp reminder for ₹600" in p.get(f"/app/invoices/{ids['A1']}").text
     assert o.post(f"/app/buyers/{ids['A1']}/reminded").status_code == 404 and "no buyer" in o.get(f"/app/buyers/{ids['A1']}").text
+    assert "Pending payments</h1>" in p.get("/app/buyers").text and "All paid</h2>" not in p.get("/app/buyers").text
+    p.post(f"/app/invoices/{ids['B1']}/pay", data=dict(amount="700", on=str(today)))
+    t = p.get("/app/buyers").text; assert t.lower().index("<strong>rao") < t.index("All paid</h2>") < t.index("Zed")
     conf = dict(business="Party Co", udyam="", bank_rate="6.25")
     assert "look right" in p.post("/app/connect", data=conf | {"upi_id": "nope"}).text
     p.post("/app/connect", data=conf | {"upi_id": "party@bank", "remind_text": "Pay [Amount] [Buyer] <b>"})

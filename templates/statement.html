@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% import "_bits.html" as b with context %}{% block title %}{{ y.name }} statement | Swikar{% endblock %}
-{% block body %}<p class="noprint"><a class="back" href="/app/buyers">{{ b.icon('back') }}All buyers</a></p>
+{% block body %}<p class="noprint"><a class="back" href="/app/buyers">{{ b.icon('back') }}Pending payments</a></p>
 <div class="head"><div><h1>{{ y.name }}</h1><p>Statement from {{ acc.business }}, {{ today|d }}</p></div><button class="btn plain noprint" onclick="print()">{{ b.icon('file') }}Print or save as PDF</button></div>
 <section class="paper owes"><div><p class="soft">{{ y.name }} owes</p><p class="total">{{ y.owed|rs }}</p></div>{% if y.overdue %}<p class="red">{{ y.overdue|rs }} of this is overdue.</p>{% endif %}</section>
 {% if y.ask %}<section class="paper noprint"><h2>Send a reminder</h2><label for="rtext">Message<small>Edit it if you like, then open WhatsApp and press send there.</small></label><textarea id="rtext" rows="9">{{ text }}</textarea>
