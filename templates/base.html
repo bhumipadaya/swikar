@@ -1,5 +1,5 @@
 <!doctype html><html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}Swikar{% endblock %}</title><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css"></head>
+<title>{% block title %}Swikar{% endblock %}</title><link rel="icon" href="/static/icon.svg"><link rel="stylesheet" href="/static/style.css?v={{ ver }}"></head>
 <body class="{% block tint %}{% endblock %}">
 {% block header %}<header class="top"><div class="wrap"><a class="brand" href="/">Swikar <span lang="hi">स्वीकार</span></a>
 {% if acc %}<a href="/app">Deliveries</a><a href="/app/new">Add delivery</a><a href="/app/connect">Connect Claude</a><form method="post" action="/logout"><button>Log out</button></form>
@@ -8,5 +8,5 @@
 {% if msg %}<p class="msg" role="status">{{ msg }}</p>{% endif %}{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% block body %}{% endblock %}</div></main>
 <script>document.addEventListener("click",async e=>{const b=e.target.closest("[data-copy]");if(!b)return;const t=document.getElementById(b.dataset.copy).textContent.trim();try{await navigator.clipboard.writeText(t);const o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1600)}catch{getSelection().selectAllChildren(document.getElementById(b.dataset.copy))}})</script>
-{% if acc %}<div id="toast" role="status" aria-live="polite" hidden></div><script src="/static/live.js" defer></script>{% endif %}
+{% if acc %}<div id="toast" role="status" aria-live="polite" hidden></div><script src="/static/live.js?v={{ ver }}" defer></script>{% endif %}
 {% block script %}{% endblock %}</body></html>
