@@ -297,13 +297,33 @@ def create(acc, f, actor, source="", checks=()):
     return invoice(acc, i)
 
 
-def publish(acc, inv_id):
+def pulse(acc):
+    """A cheap check the open pages use to notice changes made from Claude or by a buyer."""
+    with engine.connect() as c:
+        n = c.execute(sa.select(sa.func.count()).select_from(invoices).where(invoices.c.account_id == acc["id"])).scalar()
+        e = c.execute(sa.select(events.c.id, events.c.actor, events.c.text, invoices.c.buyer_name, invoices.c.id.label("invoice"))
+                      .join(invoices, invoices.c.id == events.c.invoice_id).where(invoices.c.account_id == acc["id"])
+                      .order_by(events.c.id.desc()).limit(1)).mappings().first()
+    return {"v": f"{n}-{e['id'] if e else 0}", "by": e["actor"] if e else "", "buyer": e["buyer_name"] if e else "",
+            "invoice": e["invoice"] if e else 0, "what": e["text"][:160] if e else ""}
+
+
+def update(acc, inv_id, changes, actor):
+    """Change only the fields that were given."""
+    r = invoice(acc, inv_id)
+    f = {k: r[k] for k in NAMES} | {"amount": f"{r['amount'] / 100:.2f}"} | changes
+    if not edit(acc, inv_id, f, actor=actor):
+        raise Problem("Those details are already what the record says, so nothing changed.")
+    return invoice(acc, inv_id)
+
+
+def publish(acc, inv_id, actor="You"):
     if not invoice(acc, inv_id)["draft"]:
         return
     with engine.begin() as c:
         if c.execute(invoices.update().where(invoices.c.id == inv_id, invoices.c.published_at.is_(None))
                      .values(published_at=now())).rowcount:
-            _log(c, inv_id, "You", "Checked the draft and turned on the buyer link.")
+            _log(c, inv_id, actor, "Turned on the buyer link, as you asked." if actor == "Claude" else "Checked the draft and turned on the buyer link.")
 
 
 def discard(acc, inv_id):
@@ -329,7 +349,7 @@ def edit(acc, inv_id, f, reopen=False, actor="You"):
     if v["amount"] < sum(p["amount"] for p in old["payments"]):
         raise Problem("The amount can't be less than what's already been paid.")
     if old["locked"] and not reopen:
-        raise Problem("The buyer has confirmed this record, so it's locked. Tick the box to change it and ask them to confirm again.")
+        raise Problem("The buyer has confirmed this record, so it's locked. To change it, open it in Swikar and tick the box that asks them to confirm again.")
     with engine.begin() as c:
         q = invoices.update().where(invoices.c.id == inv_id, invoices.c.version == old["version"])
         q = q.where(invoices.c.confirmed_at.is_not(None) if old["locked"] else invoices.c.confirmed_at.is_(None))

@@ -8,7 +8,7 @@ from urllib.parse import quote
 import segno
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -160,6 +160,12 @@ def dashboard(request: Request, show: str = "all"):
                 unpaid=sum(r["clock"].outstanding for r in every),
                 late=[r for r in every if r["clock"].status == "overdue"],
                 attention=[r for r in every if r["clock"].needs_attention or r["due_reminders"]])
+
+
+@web.get("/app/pulse")
+def pulse(request: Request):
+    acc = me(request)
+    return JSONResponse(store.pulse(acc) if acc else {}, 200 if acc else 401)
 
 
 @web.post("/app/reset")

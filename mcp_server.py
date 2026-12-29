@@ -1,5 +1,5 @@
 """The plug between Claude and Swikar. Claude does the reading and writing;
-these five actions only save and fetch records."""
+these actions only save and fetch records."""
 import os
 from typing import Annotated, Literal
 
@@ -12,10 +12,10 @@ from pydantic import BaseModel, Field
 import rules
 import store
 
-server = MCPServer("swikar", title="Swikar", version="2.0.0", instructions="""\
+server = MCPServer("swikar", title="Swikar", version="3.0.0", instructions="""\
 Swikar helps small Indian suppliers get paid on time. It keeps delivery records, gives each buyer a page where they
-confirm receipt or object, and runs the payment clock under the MSMED Act (15 days to object in writing, 45 days'
-credit at most). You do the reading, thinking and writing. Swikar only stores, counts and shows.
+confirm receipt or object, and runs the payment clock under the MSMED Act: 15 days to
+object in writing, then payment by the date agreed in writing (45 days at most), or within 15 days if nothing was agreed. You do the reading, thinking and writing. Swikar only stores, counts and shows.
 
 Reading deliveries. The user may give you a photo of a challan or invoice, a WhatsApp chat in Hindi, Marathi, English
 or a mix, a spreadsheet, or one sentence. Find every separate delivery and send them all in one add_deliveries call.
@@ -25,6 +25,13 @@ or a mix, a spreadsheet, or one sentence. Find every separate delivery and send 
 - If a buyer, invoice number, amount or delivery date is missing, leave that delivery out, add the others, and ask.
 - agreed_days is only for credit agreed in writing, such as on a PO or invoice. Otherwise leave it out.
 Each one arrives as a draft. The buyer sees nothing until the user checks it in Swikar, so give them the check link.
+
+Following commands. The user's Swikar page updates by itself within seconds, so do what they ask and say what changed.
+- "Change the amount to 54,000" or "it was 28 December": use update_delivery with only those fields. If several records
+  could match, call list_invoices and ask which one.
+- "They paid 20,000 today" or "the complaint is sorted": use log_event.
+- "Turn on the link": use turn_on_buyer_link, only when the user asks for it. If the draft has open doubts, mention them.
+- A record the buyer has confirmed is locked. Tell the user to change it in Swikar.
 
 Writing messages. Use draft_message for reminders and replies to objections. Read the record first with get_invoice.
 Small suppliers depend on these buyers, so be warm, brief and specific, never threatening. Mention interest or the law
@@ -133,6 +140,40 @@ def get_invoice(ctx: Context, id: Id) -> dict:
     """Get one record with its full history, payments, objection and reminders."""
     acc = who(ctx)
     return run(lambda: detail(store.invoice(acc, id), ctx))
+
+
+@server.tool(title="Update delivery", annotations=ADD)
+def update_delivery(
+    ctx: Context, id: Id,
+    buyer_name: str | None = None, invoice_no: str | None = None,
+    amount_inr: Annotated[float | None, Field(description="New invoice total in rupees")] = None,
+    delivery_date: Annotated[str | None, Field(description="YYYY-MM-DD")] = None,
+    agreed_days: Annotated[int | None, Field(description="Credit days agreed in writing")] = None,
+    no_written_credit: Annotated[bool, Field(description="True if there was no written credit agreement after all")] = False,
+    items: str | None = None, buyer_email: str | None = None, buyer_phone: str | None = None,
+) -> dict:
+    """Correct details on a record when the user asks. Send only what should change. Confirmed records are locked."""
+    acc = who(ctx)
+    new = {k: v for k, v in dict(buyer_name=buyer_name, invoice_no=invoice_no, delivery_date=delivery_date, agreed_days=agreed_days,
+                                 items=items, buyer_email=buyer_email, buyer_phone=buyer_phone).items() if v is not None}
+    if amount_inr is not None:
+        new["amount"] = f"{amount_inr:.2f}"
+    if no_written_credit:
+        new["agreed_days"] = None
+    return run(lambda: detail(store.update(acc, id, new, "Claude"), ctx))
+
+
+@server.tool(title="Turn on buyer link", annotations=ADD)
+def turn_on_buyer_link(ctx: Context, id: Id) -> dict:
+    """Make a draft live and get its buyer link. Use only when the user asks. Nothing is sent: the user shares the link."""
+    acc = who(ctx)
+
+    def go():
+        if not store.invoice(acc, id)["draft"]:
+            raise store.Problem("The buyer link is already on for this record.")
+        store.publish(acc, id, "Claude")
+        return detail(store.invoice(acc, id), ctx)
+    return run(go)
 
 
 @server.tool(title="Log what happened", annotations=ADD)

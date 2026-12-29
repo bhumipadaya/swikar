@@ -22,6 +22,8 @@ Claude's Free plan allows one custom connector.
 | Finds every delivery and flags doubts | Turns on the buyer's link | Serves the buyer's page, with no login |
 | Writes reminders and replies to objections | Edits and approves each message | Runs the payment clock and adds up interest |
 
+Open Swikar pages update by themselves within a few seconds when Claude or a buyer changes something.
+
 Photos stay in Claude. It sends Swikar only the text it read.
 
 ## What Claude can do
@@ -29,6 +31,8 @@ Photos stay in Claude. It sends Swikar only the text it read.
 | Action | What it does |
 |---|---|
 | `add_deliveries` | Saves up to 25 deliveries as drafts, with the original words and anything to check |
+| `update_delivery` | Changes details on a record when you ask |
+| `turn_on_buyer_link` | Makes a draft live when you ask, and returns the buyer's link |
 | `list_invoices` | Lists records, including those needing attention |
 | `get_invoice` | Opens one record with its history |
 | `log_event` | Records a payment, a settled objection or a note |
@@ -57,6 +61,8 @@ Tests: `pip install pytest httpx`, then `pytest tests/test_rules.py`. With the a
 - Payment is due on the agreed date, up to 45 days after acceptance, or after 15 days if nothing was agreed in writing.
 - An objection made in time pauses the clock, which restarts on the day it is resolved.
 - Interest is three times the RBI Bank Rate, compounded monthly from the due date. Payments come off the invoice amount first.
+
+The rules cover micro and small manufacturers and service providers with Udyam registration before the supply, and not traders.
 
 These follow sections 2(b), 15 and 16 of the MSMED Act, 2006. A chartered accountant should review them before real use. This isn't legal advice.
 
