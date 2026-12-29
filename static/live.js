@@ -29,7 +29,12 @@
       const page = await fetch(last, { cache: "no-store" });
       if (!page.ok) { show(p, true); return; }
       const next = new DOMParser().parseFromString(await page.text(), "text/html").querySelector("main .wrap");
+      const box = document.getElementById("q"), typing = box && box === document.activeElement;
       wrap().replaceWith(next);
+      if (box) { // Keep what's being typed in the search box.
+        document.getElementById("q").replaceWith(box);
+        if (typing) box.focus();
+      }
       if (open) document.querySelector("#commands details").open = true;
       document.querySelectorAll(".entry").forEach(e => { if (old.get(e.dataset.id) !== e.textContent) e.classList.add("fresh"); });
       if (one) document.querySelector(".split")?.classList.add("fresh");

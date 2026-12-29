@@ -103,5 +103,17 @@ async def main():
     t = p.get(f"/app/buyers/{ids['A1']}").text; assert "Pay ₹1,100.50" in t and "<b></textarea>" not in t
     tok = re.search(r"/b/([\w-]+)", p.get(f"/app/invoices/{ids['A1']}").text)[1]
     t = anon.get(f"/b/{tok}").text; assert "upi://pay?pa=party@bank" in t and "am=600.00" in t
+    # search and pages: newest added first, 10 to a page
+    f = httpx.Client(base_url=B, follow_redirects=True)
+    f.post("/signup", data=dict(email=f"f{uuid.uuid4().hex[:8]}@example.com", password="longenough", business="Find Co"))
+    for n in range(1, 13):
+        f.post("/app/new", data=dict(buyer_name="Asha & Sons" if n == 3 else f"Shop {n}", invoice_no=f"F-{n:02}", amount=str(1000 + n), delivery_date=str(today - timedelta(n)), agreed_days="30", items="blue boxes" if n == 5 else "tins"))
+    find = lambda **k: re.findall(r"<small>(F-\d\d)", f.get("/app/deliveries", params=k).text)
+    assert find() == [f"F-{n:02}" for n in range(12, 2, -1)] and find(p=2) == ["F-02", "F-01"] == find(p=99)
+    assert find(p="x") == find(p=0) == find(p="²") == find()
+    assert find(q="asha & sons") == find(q="f-03") == find(q="₹1,003") == ["F-03"] and find(q="BLUE shop") == ["F-05"]
+    assert find(q="shop", p=2) == ["F-01"] and find(q="shop", show="paid") == [] == find(q="zzz")
+    t = f.get("/app/deliveries", params=dict(q='"><script>alert(1)</script>')).text; assert "<script>alert" not in t and "No deliveries match" in t
+    assert "q=shop&amp;p=2" in f.get("/app/deliveries", params=dict(q="shop")).text
     print("flow ok")
 asyncio.run(main())

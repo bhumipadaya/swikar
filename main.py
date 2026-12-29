@@ -162,11 +162,25 @@ def dashboard(request: Request):
     return page(request, "dashboard.html", every=every, o=overview(every))
 
 
+PER_PAGE = 10
+
+
+def matches(r, q):
+    """Every word must appear in the buyer's name, bill number, items or amount. 96500, 96,500 and ₹96,500 all work."""
+    text = f"{r['buyer_name']} {r['invoice_no']} {r['items'] or ''} {r['amount'] / 100:.2f}".casefold()
+    return all(w in text or (w.strip("₹").replace(",", "") or w) in text for w in q.casefold().split())
+
+
 @web.get("/app/deliveries", response_class=HTMLResponse)
-def deliveries(request: Request, show: str = "all"):
-    acc = need(request)
-    return page(request, "deliveries.html", rows=store.listing(acc, show), show=show, every=store.listing(acc),
-                waiting=len(store.listing(acc, "attention")))
+def deliveries(request: Request, show: str = "all", q: str = "", p: str = "1"):
+    """Newest added first, one page at a time."""
+    acc, q = need(request), q.strip()[:100]
+    rows = sorted((r for r in store.listing(acc, show) if matches(r, q)), key=lambda r: (r["created_at"], r["id"]), reverse=True)
+    last = max(1, -(-len(rows) // PER_PAGE))
+    p = min(max(int(p) if p.isdecimal() and len(p) < 7 else 1, 1), last)
+    first = (p - 1) * PER_PAGE
+    return page(request, "deliveries.html", rows=rows[first:first + PER_PAGE], total=len(rows), first=first, p=p, last=last,
+                q=q, show=show, every=store.listing(acc), waiting=len(store.listing(acc, "attention")))
 
 
 @web.get("/app/buyers", response_class=HTMLResponse)
