@@ -20,7 +20,7 @@ async def main():
         r = httpx.post(link, headers=h, json=dict(jsonrpc="2.0", id=1, method="initialize", params=dict(protocolVersion=v, capabilities={}, clientInfo=dict(name="t", version="1"))))
         assert r.json()["result"]["protocolVersion"] == v, r.text
         r = httpx.post(link, headers=h | {"mcp-protocol-version": v}, json=dict(jsonrpc="2.0", id=2, method="tools/list"))
-        assert len(r.json()["result"]["tools"]) == 5, r.text
+        assert len(r.json()["result"]["tools"]) == 7, r.text
     async with Client(link) as c:
         print([t.name for t in (await c.list_tools()).tools])
         async def call(n, **a):
@@ -58,6 +58,21 @@ async def main():
         e, r = await call("list_invoices", filter="attention"); assert r["count"] == 1
         e, x = await call("log_event", id=i, type="payment", amount_inr=999999); assert e and "Only" in x
         e, r = await call("log_event", id=i, type="payment", amount_inr=200000); assert not e and r["status"] == "Paid"
+    # commands from Claude: change, turn on the link, and the open page notices
+    async with Client(link) as c:
+        async def call(n, **a):
+            r = await c.call_tool(n, a); x = r.content[0].text; return r.is_error, x if r.is_error else json.loads(x)
+        e, r = await call("add_deliveries", deliveries=[dict(buyer_name="Meera", invoice_no="M-1", amount_inr=22500, delivery_date=str(today))])
+        j = r["added_as_drafts"][0]["id"]; before = s.get("/app/pulse").json()["v"]
+        e, r = await call("update_delivery", id=j, amount_inr=24000, agreed_days=20); assert not e and r["amount"] == "₹24,000" and r["credit_days_used"] == 20 and r["buyer"] == "Meera", r
+        p = s.get("/app/pulse").json(); assert p["v"] != before and p["by"] == "Claude" and "₹24,000" in p["what"]
+        e, r = await call("update_delivery", id=j, amount_inr=24000); assert e and "nothing changed" in r
+        e, r = await call("update_delivery", id=j, no_written_credit=True); assert not e and r["credit_days_used"] == 15
+        e, r = await call("turn_on_buyer_link", id=j); assert not e and r["buyer_link"]
+        e, r = await call("turn_on_buyer_link", id=j); assert e
+        anon.post("/b/" + (await call("get_invoice", id=j))[1]["buyer_link"].split("/b/")[1], data=dict(do="confirm", name="M", email="m@example.com", version=3))
+        e, r = await call("update_delivery", id=j, amount_inr=1); assert e and "locked" in r
+    assert anon.get("/app/pulse").status_code == 401
     for path in ("/app/new", "/app/connect", "/app", f"/app/invoices/{i}"):
         assert "built-in method" not in s.get(path).text, path
     # another account can't see it
